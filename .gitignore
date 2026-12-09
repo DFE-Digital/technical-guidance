@@ -30,3 +30,7 @@ terraform/application/vendor
 terraform/domains/environment_domains/vendor
 terraform/domains/infrastructure/vendor
 terraform.tfstate*
+
+# Lock files are ignored so provider upgrades only happen deliberately.
+# To change one, regenerate it and force-add it with `git add -f`.
+.terraform.lock.hcl

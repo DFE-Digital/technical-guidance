@@ -7,19 +7,12 @@ is inspired by (and steals shamelessly from) the [GDS Way](https://gds-way.cloud
 It's built using the GOV.UK [tech-docs-template](https://github.com/alphagov/tech-docs-template).
 
 ## Add a new guidance
-See the [Adding a new guidance][/guides/adding-new-guidance] section.
+
+See the [Adding a new guidance](/guides/adding-new-guidance) section.
 
 ## Licence
 
 The documentation is [© Crown copyright][copyright] and available under the terms of the [Open Government 3.0][ogl] licence.
 
-[just]: https://github.com/casey/just
-[mise]: https://mise.jdx.dev/
-[bundler]: http://bundler.io/
-[mit]: LICENCE
 [copyright]: http://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/crown-copyright/
 [ogl]: http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
-[Staticfile buildpack]: https://docs.cloudfoundry.org/buildpacks/staticfile/index.html
-[cdn-route]: https://docs.cloud.service.gov.uk/deploying_services/use_a_custom_domain/#managing-custom-domains-using-the-cdn-route-service
-[govuk-tech-docs gem]: https://github.com/alphagov/tech-docs-gem
-[middleman]: https://middlemanapp.com/

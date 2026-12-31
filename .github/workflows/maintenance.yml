@@ -1,0 +1,53 @@
+name: Set maintenance mode
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        required: true
+        type: choice
+        options:
+        - production
+      mode:
+        required: true
+        type: choice
+        options:
+        - enable
+        - disable
+      temp_route:
+        description: "Create a temporary maintenance route for testing"
+        required: true
+        type: boolean
+        default: true
+      stop_service:
+        description: "Stop the service apps while maintenance mode is enabled"
+        required: true
+        type: boolean
+        default: false
+
+jobs:
+  set-maintenance-mode:
+    name: Set maintenance mode
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Enable or disable maintenance mode
+      uses: DFE-Digital/github-actions/maintenance@master
+      with:
+        azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+        azure-subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+        environment: ${{ inputs.environment }}
+        mode: ${{ inputs.mode }}
+        docker-repository: ghcr.io/dfe-digital/technical-guidance-maintenance
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        temp-route: ${{ inputs.mode == 'enable' && inputs.temp_route || false }}
+        stop-service: ${{ inputs.mode == 'enable' && inputs.stop_service || false }}

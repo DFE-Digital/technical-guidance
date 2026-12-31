@@ -4,6 +4,7 @@ REGION=UK South
 SERVICE_NAME=technical-guidance
 SERVICE_SHORT=techg
 DOCKER_REPOSITORY=ghcr.io/dfe-digital/technical-guidance
+MAINTENANCE_IMAGE_REPOSITORY=ghcr.io/dfe-digital/technical-guidance-maintenance
 
 help:
 	@grep -E '^[a-zA-Z\._\-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
@@ -91,6 +92,35 @@ production-cluster:
 get-cluster-credentials: set-azure-account
 	az aks get-credentials --overwrite-existing -g ${CLUSTER_RESOURCE_GROUP_NAME} -n ${CLUSTER_NAME}
 	kubelogin convert-kubeconfig -l $(if ${GITHUB_ACTIONS},spn,azurecli)
+
+maintenance-image-push:
+	$(if ${GITHUB_TOKEN},, $(error Provide a valid Github token with write:packages permissions as GITHUB_TOKEN variable))
+	$(if ${MAINTENANCE_IMAGE_TAG},, $(eval export MAINTENANCE_IMAGE_TAG=$(shell date +%s)))
+	docker build -t ${MAINTENANCE_IMAGE_REPOSITORY}:${MAINTENANCE_IMAGE_TAG} maintenance_page
+	printf '%s' "${GITHUB_TOKEN}" | docker login ghcr.io -u USERNAME --password-stdin
+	docker push ${MAINTENANCE_IMAGE_REPOSITORY}:${MAINTENANCE_IMAGE_TAG}
+
+maintenance-fail-over: get-cluster-credentials
+	$(eval export CONFIG)
+	$(eval export CONFIG_FILE=terraform/application/config/${CONFIG}.tfvars.json)
+	$(eval export TEMP_ROUTE)
+	./maintenance_page/scripts/failover.sh
+	$(if $(filter true,$(STOP_SERVICE)),$(MAKE) ci ${CONFIG} scale-app REPLICAS=0,)
+
+enable-maintenance: maintenance-image-push maintenance-fail-over
+
+disable-maintenance: get-cluster-credentials
+	$(eval export CONFIG)
+	$(eval export CONFIG_FILE=terraform/application/config/${CONFIG}.tfvars.json)
+	$(eval REPLICAS=$(shell jq -r '.replicas // 1' ${CONFIG_FILE}))
+	$(MAKE) ci ${CONFIG} scale-app REPLICAS=${REPLICAS}
+	kubectl -n "$$(jq -r '.namespace' "$${CONFIG_FILE}")" rollout status deployment/${SERVICE_NAME}-${CONFIG} --timeout=300s
+	./maintenance_page/scripts/failback.sh
+
+scale-app:
+	$(if ${REPLICAS},, $(error Missing REPLICAS))
+	$(eval CONFIG_FILE=terraform/application/config/${CONFIG}.tfvars.json)
+	kubectl -n "$$(jq -r '.namespace' "${CONFIG_FILE}")" scale deployment/${SERVICE_NAME}-${CONFIG} --replicas ${REPLICAS}
 
 bin/konduit.sh:
 	curl -s https://raw.githubusercontent.com/DFE-Digital/teacher-services-cloud/main/scripts/konduit.sh -o bin/konduit.sh \
